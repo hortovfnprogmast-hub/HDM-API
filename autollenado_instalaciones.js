@@ -201,25 +201,26 @@
     document.querySelectorAll('.footer-grid .box-container').forEach(bc => { bc.style.minHeight = '0'; });
     document.querySelectorAll('.footer-grid .box-body').forEach(bb => { bb.style.minHeight = '0'; bb.style.overflow = 'hidden'; });
 
+    // Foto de quien recibe: recuadro blanco izquierdo (footer-blank), rellena todo el recuadro
+    document.querySelectorAll('.footer-blank').forEach(fb => {
+        if (data.recibe?.foto) {
+            fb.style.padding = '0';
+            fb.style.overflow = 'hidden';
+            fb.innerHTML = '<img src="' + data.recibe.foto + '" style="width:100%;height:100%;object-fit:cover;display:block;">';
+        }
+    });
+
     document.querySelectorAll('.box-container').forEach(container => {
         const header = container.querySelector('.box-header');
         const body = container.querySelector('.box-body');
         if (!header || !body) return;
         const ht = header.textContent.toUpperCase();
         if (ht.includes('EMPLEADO QUIEN RECIBE')) {
-            // Foto en recuadro blanco (60px) + NOMBRE/CARGO/CELULAR
-            const fotoHtml = data.recibe?.foto
-                ? '<div style="width:60px;border-right:1px solid black;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;"><img src="' + data.recibe.foto + '" style="width:100%;height:100%;object-fit:cover;"></div>'
-                : '<div style="width:60px;border-right:1px solid black;background:#fff;flex:none;"></div>';
-            const textoHtml =
-                '<div style="flex:1;padding:3px;font-size:8px;line-height:1.6;">' +
-                '<div><input type="radio" checked> NOMBRE: <strong>' + (data.recibe?.nombre || '—') + '</strong></div>' +
-                '<div><input type="radio" checked> CARGO: <strong>' + (data.recibe?.cargo || '—') + '</strong></div>' +
-                '<div><input type="radio" checked> CELULAR: <strong>' + (data.recibe?.celular || '—') + '</strong></div>' +
-                '</div>';
-            body.innerHTML = '<div style="display:flex;align-items:stretch;width:100%;height:100%;">' + fotoHtml + textoHtml + '</div>';
-            body.style.padding = '0';
-            body.style.display = 'flex';
+            // Solo los datos (la foto va en el recuadro blanco izquierdo footer-blank)
+            const divs = body.querySelectorAll('div');
+            if (divs[0]) divs[0].innerHTML = '<input type="radio" checked> NOMBRE: <strong>' + (data.recibe?.nombre || '—') + '</strong>';
+            if (divs[1]) divs[1].innerHTML = '<input type="radio" checked> CARGO: <strong>' + (data.recibe?.cargo || '—') + '</strong>';
+            if (divs[2]) divs[2].innerHTML = '<input type="radio" checked> CELULAR: <strong>' + (data.recibe?.celular || '—') + '</strong>';
         } else if (ht.includes('COMENTARIO DE SALIDA') && data.comentario_salida) {
             body.innerHTML = '<div style="font-size:8px;line-height:1.3;">' + data.comentario_salida + '</div>';
         } else if (ht.includes('ESTATUS')) {
