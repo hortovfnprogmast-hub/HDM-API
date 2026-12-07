@@ -228,10 +228,11 @@
             const est = ok ? 'ACEPTADO' : 'NO ACEPTADO';
             const col = ok ? '#10b981' : '#dc2626';
             const bg = ok ? '#d1fae5' : '#fee2e2';
-            // Rellenar todo el recuadro, texto centrado
+            // Rellenar todo el recuadro, texto centrado, sin borde negro alrededor
             body.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:bold;color:' + col + ';background:' + bg + ';font-size:11px;box-sizing:border-box;">' + est + '</div>';
             body.style.padding = '0';
             body.style.display = 'flex';
+            container.style.border = 'none';
         } else if (ht.includes('FIRMA') && data.firma) {
             body.innerHTML = '<img src="' + data.firma + '" style="max-width:90%;max-height:90%;object-fit:contain;">';
             body.style.display = 'flex'; body.style.alignItems = 'center'; body.style.justifyContent = 'center';

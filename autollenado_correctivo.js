@@ -159,8 +159,9 @@
     }
 
     // ===== SOPORTE FÍSICO (página 2 - div grande; la foto rellena todo el recuadro sin desbordar) =====
-    // El img va position:absolute para NO determinar la altura del div (que se rige por flex-grow:1
-    // y así queda constreñido al espacio disponible, evitando hojas extra por desbordamiento).
+    // Se usa background-image (no <img>) porque Chrome print NO renderiza <img> position:absolute
+    // dentro de flex items: en pantalla se ve, pero al descargar el PDF la imagen desaparece.
+    // background-image + print-color-adjust:exact sí se imprime correctamente.
     if (data.foto_soporte) {
         const pages = document.querySelectorAll('.page');
         if (pages[1]) {
@@ -169,8 +170,12 @@
                 soporteDiv.style.minHeight = '0';
                 soporteDiv.style.overflow = 'hidden';
                 soporteDiv.style.padding = '0';
-                soporteDiv.style.position = 'relative';
-                soporteDiv.innerHTML = '<img src="' + data.foto_soporte + '" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block;">';
+                soporteDiv.style.backgroundImage = "url('" + data.foto_soporte + "')";
+                soporteDiv.style.backgroundSize = 'cover';
+                soporteDiv.style.backgroundPosition = 'center';
+                soporteDiv.style.backgroundRepeat = 'no-repeat';
+                soporteDiv.style.webkitPrintColorAdjust = 'exact';
+                soporteDiv.style.printColorAdjust = 'exact';
             }
         }
     }
@@ -211,10 +216,11 @@
             const est = ok ? 'ACEPTADO' : 'NO ACEPTADO';
             const col = ok ? '#10b981' : '#dc2626';
             const bg = ok ? '#d1fae5' : '#fee2e2';
-            // Rellenar todo el recuadro, texto centrado
+            // Rellenar todo el recuadro, texto centrado, sin borde negro alrededor
             body.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:bold;color:' + col + ';background:' + bg + ';font-size:11px;box-sizing:border-box;">' + est + '</div>';
             body.style.padding = '0';
             body.style.display = 'flex';
+            container.style.border = 'none';
         } else if (ht.includes('FIRMA') && data.firma) {
             body.innerHTML = '<img src="' + data.firma + '" style="max-width:90%;max-height:90%;object-fit:contain;">';
             body.style.display = 'flex';

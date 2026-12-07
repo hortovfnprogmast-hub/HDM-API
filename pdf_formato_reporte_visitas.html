@@ -52,7 +52,7 @@
         .grid-item-content { flex-grow: 1; }
         .grid-item-footer { background-color: #043185; color: white; text-align: center; font-size: 9px; font-weight: bold; padding: 4px 2px; }
         .bottom-border { border-bottom: 6px solid #043185; width: 100%; }
-        @media print { body { background-color: white; } .page { margin: 0; box-shadow: none; border: none; } }
+        @media print { body { background-color: white; } * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } .page { margin: 0; box-shadow: none; border: none; } }
     </style>
 </head>
 <body>
