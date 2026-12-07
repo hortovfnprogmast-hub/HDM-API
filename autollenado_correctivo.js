@@ -18,50 +18,77 @@
             const img = document.createElement('img');
             img.src = data.foto_ubicacion;
             img.className = 'foto-ubicacion-overlay';
-            // right:15mm alinea el borde derecho con la franja azul (.info-block); ancho 30mm
-            img.style.cssText = 'position:absolute;top:8mm;right:15mm;width:30mm;height:24mm;object-fit:cover;border:1.5px solid #043185;z-index:10;';
+            // right:15mm alinea el borde derecho con la franja azul (.info-block); ancho 34mm (+15%)
+            img.style.cssText = 'position:absolute;top:8mm;right:15mm;width:34mm;height:27mm;object-fit:cover;border:1.5px solid #043185;z-index:10;';
             page.appendChild(img);
         });
     }
 
-    // ===== ENCABEZADO IZQUIERDO: folio + nombre del sitio + dirección estructurada =====
-    // Por página: mueve el folio al inicio de la columna izquierda (.radios-left) y reestructura
-    // las filas de dirección: Nombre del sitio, Calle y número, Colonia, C.P., Alcaldía/Mpio, Ciudad/Edo.
+    // ===== ENCABEZADO IZQUIERDO + TÍTULO CENTRADO + FOTO AL TAMAÑO DE CIUDAD/EDO =====
+    // Reconstruye la columna izquierda (.radios-left) SIN recuadro azul:
+    //  Fila 1: nombre del sitio (sin etiqueta, azul, tamaño del folio)
+    //  Filas 2-6: Calle y número, Colonia, C.P., Alcaldía/Mpio, Ciudad/Edo (valores azules)
+    //  Fila 7: FOLIO (al final, azul)
+    // Centra el título al ancho de la hoja. La foto de ubicación se agranda para que
+    // su borde inferior llegue a la altura de la respuesta de Ciudad/Edo.
     document.querySelectorAll('.page').forEach(page => {
         const rl = page.querySelector('.radios-left');
         const title = page.querySelector('.main-title');
-        if (!rl || !title) return;
+        if (!rl) return;
+        if (rl.dataset.rebuilt) return;
+        rl.dataset.rebuilt = '1';
 
-        // Mover el folio al inicio de la columna izquierda
-        const folioSpan = title.querySelector('.pdf-folio-value');
-        if (folioSpan) {
-            const folioDiv = folioSpan.parentElement;
-            if (folioDiv && !folioDiv.dataset.movido) {
-                folioDiv.dataset.movido = '1';
-                folioDiv.style.textAlign = 'left';
-                folioDiv.style.margin = '0 0 2px 0';
-                rl.insertBefore(folioDiv, rl.firstChild);
+        // Quitar el folio del título (va al final de la columna izquierda)
+        if (title) {
+            const folioSpan = title.querySelector('.pdf-folio-value');
+            if (folioSpan && folioSpan.parentElement) folioSpan.parentElement.remove();
+        }
+
+        rl.innerHTML = '';
+        // Fila 1: nombre del sitio (sin etiqueta, sin recuadro azul, azul, tamaño del folio)
+        const r1 = document.createElement('div');
+        r1.style.cssText = 'margin-bottom:2px;';
+        r1.innerHTML = '<strong style="font-size:11px;color:#043185;letter-spacing:0.5px;">' + (data.nombre_sitio || '—') + '</strong>';
+        rl.appendChild(r1);
+        // Filas 2-6: dirección estructurada (valores en azul)
+        [['Calle y número', data.calle_numero || data.direccion],
+         ['Colonia', data.colonia],
+         ['C.P.', data.cp],
+         ['Alcaldía/Mpio', data.alcaldia],
+         ['Ciudad/Edo', data.ciudad]].forEach(function(pair) {
+            const d = document.createElement('div');
+            d.innerHTML = '<input type="radio" checked> ' + pair[0] + ': <strong style="color:#043185;">' + (pair[1] || '—') + '</strong>';
+            rl.appendChild(d);
+        });
+        // Fila 7: folio (al final, azul)
+        const rF = document.createElement('div');
+        rF.innerHTML = '<input type="radio" checked> FOLIO: <strong style="color:#043185;">' + (data.folio || '—') + '</strong>';
+        rl.appendChild(rF);
+
+        // Centrar el título al ancho de la hoja, sin importar los elementos laterales
+        if (title) {
+            title.style.position = 'absolute';
+            title.style.top = '10mm';
+            title.style.left = '0';
+            title.style.right = '0';
+            title.style.width = '100%';
+            title.style.textAlign = 'center';
+            title.style.zIndex = '5';
+        }
+
+        // Foto de ubicación: borde inferior a la altura del renglón Ciudad/Edo
+        const fotoUbi = page.querySelector('.foto-ubicacion-overlay');
+        if (fotoUbi) {
+            const ciudadDiv = Array.from(rl.querySelectorAll('div')).find(function(d) { return d.textContent.includes('Ciudad/Edo'); });
+            if (ciudadDiv) {
+                const pageRect = page.getBoundingClientRect();
+                const ciudadBottom = ciudadDiv.getBoundingClientRect().bottom - pageRect.top;
+                const photoTopPx = 8 * 3.7795; // 8mm → px (96dpi)
+                let h = ciudadBottom - photoTopPx;
+                if (h < 20) h = 20;
+                fotoUbi.style.height = h + 'px';
             }
         }
-
-        if (rl.dataset.locFilled) return;
-        let divs = Array.from(rl.querySelectorAll('div'));
-        // Tras mover el folio: divs[0]=folio, divs[1]=recuadro azul.
-        // Insertar "Nombre del sitio" después del recuadro azul.
-        if (divs[1] && divs[2]) {
-            const sitioDiv = document.createElement('div');
-            sitioDiv.innerHTML = '<input type="radio" checked> Nombre del sitio: <strong>' + (data.nombre_sitio || '—') + '</strong>';
-            rl.insertBefore(sitioDiv, divs[2]);
-        }
-        divs = Array.from(rl.querySelectorAll('div'));
-        // [0]=folio, [1]=azul, [2]=sitio, [3]=calle(Dirección), [4]=colonia, [5]=CP, [6]=alcaldía, [7]=ciudad
-        const set = (i, label, val) => { if (divs[i]) divs[i].innerHTML = '<input type="radio" checked> ' + label + ': <strong>' + (val || '—') + '</strong>'; };
-        set(3, 'Calle y número', data.calle_numero || data.direccion);
-        set(4, 'Colonia', data.colonia);
-        set(5, 'C.P.', data.cp);
-        set(6, 'Alcaldía/Mpio', data.alcaldia);
-        set(7, 'Ciudad/Edo', data.ciudad);
-        rl.dataset.locFilled = '1';
     });
 
     // ===== EMPLEADO PROVEEDOR =====
@@ -131,7 +158,7 @@
         textBoxes[1].innerHTML = '<div style="font-size:8px;line-height:1.4;padding:2px;">' + data.descripcion_trabajo + '</div>';
     }
 
-    // ===== SOPORTE FÍSICO (página 2 - div grande vacío; sin desbordar la hoja) =====
+    // ===== SOPORTE FÍSICO (página 2 - div grande; la foto rellena todo el recuadro) =====
     if (data.foto_soporte) {
         const pages = document.querySelectorAll('.page');
         if (pages[1]) {
@@ -139,16 +166,17 @@
             if (soporteDiv) {
                 soporteDiv.style.minHeight = '0';
                 soporteDiv.style.overflow = 'hidden';
-                soporteDiv.style.display = 'flex';
-                soporteDiv.style.alignItems = 'center';
-                soporteDiv.style.justifyContent = 'center';
-                soporteDiv.innerHTML = '<img src="' + data.foto_soporte + '" style="max-width:100%;max-height:100%;object-fit:contain;display:block;">';
                 soporteDiv.style.padding = '0';
+                soporteDiv.innerHTML = '<img src="' + data.foto_soporte + '" style="width:100%;height:100%;object-fit:cover;display:block;">';
             }
         }
     }
 
-    // ===== FOOTER: RECIBE, COMENTARIO, ESTATUS, FIRMA =====
+    // ===== FOOTER: RECIBE (con foto), COMENTARIO, ESTATUS (rellena el recuadro), FIRMA =====
+    // Igualar alturas: que FIRMA quede a la misma altura que COMENTARIO DE SALIDA
+    document.querySelectorAll('.footer-grid .box-container').forEach(bc => { bc.style.minHeight = '0'; });
+    document.querySelectorAll('.footer-grid .box-body').forEach(bb => { bb.style.minHeight = '0'; bb.style.overflow = 'hidden'; });
+
     document.querySelectorAll('.box-container').forEach(container => {
         const header = container.querySelector('.box-header');
         const body = container.querySelector('.box-body');
@@ -156,10 +184,19 @@
         const ht = header.textContent.toUpperCase();
 
         if (ht.includes('EMPLEADO QUIEN RECIBE')) {
-            body.innerHTML =
+            // Foto en recuadro blanco (60px) + NOMBRE/CARGO/CELULAR
+            const fotoHtml = data.recibe?.foto
+                ? '<div style="width:60px;border-right:1px solid black;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;"><img src="' + data.recibe.foto + '" style="width:100%;height:100%;object-fit:cover;"></div>'
+                : '<div style="width:60px;border-right:1px solid black;background:#fff;flex:none;"></div>';
+            const textoHtml =
+                '<div style="flex:1;padding:3px;font-size:8px;line-height:1.6;">' +
                 '<div><input type="radio" checked> NOMBRE: <strong>' + (data.recibe?.nombre || '—') + '</strong></div>' +
                 '<div><input type="radio" checked> CARGO: <strong>' + (data.recibe?.cargo || '—') + '</strong></div>' +
-                '<div><input type="radio" checked> CELULAR: <strong>' + (data.recibe?.celular || '—') + '</strong></div>';
+                '<div><input type="radio" checked> CELULAR: <strong>' + (data.recibe?.celular || '—') + '</strong></div>' +
+                '</div>';
+            body.innerHTML = '<div style="display:flex;align-items:stretch;width:100%;height:100%;">' + fotoHtml + textoHtml + '</div>';
+            body.style.padding = '0';
+            body.style.display = 'flex';
         } else if (ht.includes('COMENTARIO DE SALIDA')) {
             if (data.comentario_salida) {
                 body.innerHTML = '<div style="font-size:8px;line-height:1.3;">' + data.comentario_salida + '</div>';
@@ -169,7 +206,10 @@
             const est = ok ? 'ACEPTADO' : 'NO ACEPTADO';
             const col = ok ? '#10b981' : '#dc2626';
             const bg = ok ? '#d1fae5' : '#fee2e2';
-            body.innerHTML = '<div style="text-align:center;font-weight:bold;color:' + col + ';background:' + bg + ';font-size:11px;padding:6px 4px;border-radius:4px;">' + est + '</div>';
+            // Rellenar todo el recuadro, texto centrado
+            body.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:bold;color:' + col + ';background:' + bg + ';font-size:11px;box-sizing:border-box;">' + est + '</div>';
+            body.style.padding = '0';
+            body.style.display = 'flex';
         } else if (ht.includes('FIRMA') && data.firma) {
             body.innerHTML = '<img src="' + data.firma + '" style="max-width:90%;max-height:90%;object-fit:contain;">';
             body.style.display = 'flex';
@@ -178,22 +218,27 @@
         }
     });
 
-    // ===== BOTÓN FLOTANTE "Regresar a aplicación" (cierra esta pestaña del PDF) =====
-    if (!document.getElementById('hdm-regresar-style')) {
+    // ===== BOTONES: Regresar (verde, abajo-izquierda) + Descargar PDF (rojo, abajo-derecha) =====
+    if (!document.getElementById('hdm-botones-style')) {
         const st = document.createElement('style');
-        st.id = 'hdm-regresar-style';
-        st.textContent = '@media print { #btn-regresar-app { display:none !important; } }';
+        st.id = 'hdm-botones-style';
+        st.textContent = '@media print { #btn-regresar-app, #btn-descargar-pdf { display:none !important; } }';
         document.head.appendChild(st);
     }
     if (!document.getElementById('btn-regresar-app')) {
         const btn = document.createElement('button');
         btn.id = 'btn-regresar-app';
-        btn.innerHTML = '&#8592; Regresar a aplicación';
-        btn.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99999;background:#10b981;color:#fff;border:none;border-radius:30px;padding:10px 22px;font-family:Arial,sans-serif;font-size:13px;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);';
-        btn.onclick = function() {
-            try { window.close(); } catch(e) {}
-            if (!window.closed) { try { window.history.back(); } catch(e2) {} }
-        };
+        btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>Regresar a la aplicación';
+        btn.style.cssText = 'position:fixed;bottom:18px;left:18px;z-index:99999;background:#10b981;color:#fff;border:none;border-radius:10px;padding:12px 20px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);display:flex;align-items:center;';
+        btn.onclick = function() { try { window.close(); } catch(e) {} if (!window.closed) { try { window.history.back(); } catch(e2) {} } };
         document.body.appendChild(btn);
+    }
+    if (!document.getElementById('btn-descargar-pdf')) {
+        const btn2 = document.createElement('button');
+        btn2.id = 'btn-descargar-pdf';
+        btn2.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Descargar PDF';
+        btn2.style.cssText = 'position:fixed;bottom:18px;right:18px;z-index:99999;background:#dc2626;color:#fff;border:none;border-radius:10px;padding:12px 20px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);display:flex;align-items:center;';
+        btn2.onclick = function() { window.print(); };
+        document.body.appendChild(btn2);
     }
 })();
